@@ -1,0 +1,218 @@
+<div class="modal-backdrop" (click)="onClose()"></div>
+<div class="modal-container">
+  <div class="modal-content">
+    <!-- Firebase reCAPTCHA container (invisible) -->
+    <div id="recaptcha-container-modal"></div>
+    
+    <div class="modal-header">
+      <h3 class="modal-title mb-0">{{ category?.name }} <span class="modal-subtitle">Quote Request</span></h3>
+      <!-- <p class="modal-subtitle">Get a quote for this category</p> -->
+       <button class="modal-close" (click)="onClose()">
+      <i class="bi bi-x-lg"></i>
+    </button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Step 1: Contact Form -->
+      @if (currentStep() === 'form') {
+        <form [formGroup]="contactForm" (ngSubmit)="onSubmitForm()">
+          <div class="form-group">
+            <label for="subcategory">Select Subcategory *</label>
+            <div class="subcategory-select-wrapper">
+              <input 
+                type="text" 
+                id="subcategory"
+                class="form-control"
+                [value]="subcategorySearchTerm()"
+                (input)="onSubcategorySearch($event)"
+                (focus)="onSubcategoryFocus()"
+                (blur)="onSubcategoryBlur()"
+                placeholder="Search and select subcategory..."
+                autocomplete="off"
+                [disabled]="isLoadingSubcategories()">
+              
+              @if (isLoadingSubcategories()) {
+                <i class="bi bi-arrow-repeat subcategory-search-icon rotating"></i>
+              } @else {
+                <i class="bi bi-search subcategory-search-icon"></i>
+              }
+              
+              @if (showSubcategoryDropdown() && filteredSubcategories().length > 0) {
+                <div class="subcategory-dropdown">
+                  @for (subcategory of filteredSubcategories(); track subcategory.id) {
+                    <div 
+                      class="subcategory-item"
+                      [class.selected]="selectedSubcategory()?.id === subcategory.id"
+                      (click)="onSelectSubcategory(subcategory)">
+                      <i class="bi bi-tag me-2"></i>
+                      {{ subcategory.name }}
+                    </div>
+                  }
+                </div>
+              }
+              
+              @if (showSubcategoryDropdown() && filteredSubcategories().length === 0 && !isLoadingSubcategories()) {
+                <div class="subcategory-dropdown">
+                  <div class="subcategory-item no-results">
+                    <i class="bi bi-exclamation-circle me-2"></i>
+                    No subcategories found
+                  </div>
+                </div>
+              }
+            </div>
+            @if (contactForm.get('subcategory')?.invalid && contactForm.get('subcategory')?.touched) {
+              <div class="error-message">Please select a subcategory</div>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="name">Full Name *</label>
+            <input 
+              type="text" 
+              id="name"
+              class="form-control"
+              formControlName="name"
+              placeholder="Enter your full name">
+            @if (contactForm.get('name')?.invalid && contactForm.get('name')?.touched) {
+              <div class="error-message">Name is required</div>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email Address *</label>
+            <input 
+              type="email" 
+              id="email"
+              class="form-control"
+              formControlName="email"
+              placeholder="Enter your email">
+            @if (contactForm.get('email')?.invalid && contactForm.get('email')?.touched) {
+              <div class="error-message">Valid email is required</div>
+            }
+          </div>
+
+          <div class="form-group">
+           
+            <label for="phone">Phone Number *</label>
+            <div class="phone-input-wrapper">
+              <input 
+                type="tel" 
+                id="phone"
+                class="form-control"
+                formControlName="phone"
+                (input)="onPhoneChange()"
+                placeholder="Enter your 10-digit phone number"
+                maxlength="10">
+              @if (contactForm.get('phone')?.valid && !otpSent() && !isLoggedIn()) {
+                <button 
+                  type="button" 
+                  class="btn-send-otp"
+                  (click)="onSendOtp()"
+                  [disabled]="isSendingOtp()">
+                  @if (isSendingOtp()) {
+                    <span class="spinner-small"></span>
+                    Sending...
+                  } @else {
+                    Send OTP
+                  }
+                </button>
+              }
+            </div>
+            @if (contactForm.get('phone')?.invalid && contactForm.get('phone')?.touched) {
+              <div class="error-message">Valid 10-digit phone number is required</div>
+            }
+
+            @if (isLoggedIn()) {
+              <div class=" mt-2">
+                <i class="bi bi-check-circle-fill me-2"></i>
+                Verified phone number from your profile
+              </div>
+            }
+          </div>
+
+          <!-- OTP Fields - Only show for non-logged-in users -->
+          @if (showOtpFields() && otpSent() && !isLoggedIn()) {
+            <div class="form-group otp-section">
+              <label>Enter OTP *</label>
+              <p class="otp-info-text">
+                <i class="bi bi-shield-check me-2"></i>
+                OTP sent to {{ contactForm.get('phone')?.value }}
+              </p>
+              
+              <!-- Firebase SMS Notice -->
+              <div class="alert alert-info" style="font-size: 0.9rem; padding: 0.75rem; margin-bottom: 1rem; background-color: #e7f3ff; border: 1px solid #b3d9ff; border-radius: 4px;">
+                <i class="bi bi-phone me-2"></i>
+                <strong>SMS Sent:</strong> Check your mobile phone for the OTP code.
+                <br>
+                <small>OTP will arrive within 30 seconds via SMS</small>
+              </div>
+              
+              <div class="otp-inputs">
+                @for (digit of otpValues(); track $index) {
+                  <input 
+                    #otpInput
+                    type="text" 
+                    class="otp-input"
+                    [class.verified]="otpVerified()"
+                    maxlength="1"
+                    (input)="onOtpInput($event, $index)"
+                    (keydown)="onOtpKeyDown($event, $index)"
+                    (paste)="onOtpPaste($event)"
+                    [value]="digit"
+                    inputmode="numeric"
+                    pattern="[0-9]">
+                }
+              </div>
+
+              @if (isVerifyingOtp()) {
+                <div class="otp-status verifying">
+                  <span class="spinner-small"></span>
+                  Verifying OTP...
+                </div>
+              }
+
+              @if (otpVerified()) {
+                <div class="success-message-inline">
+                  <i class="bi bi-check-circle-fill me-2"></i>
+                  Phone number verified successfully!
+                </div>
+              }
+
+              @if (otpError()) {
+                <div class="error-message">{{ otpError() }}</div>
+              }
+
+              <button 
+                type="button" 
+                class="btn-resend-inline"
+                (click)="onResendOtp()">
+                <i class="bi bi-arrow-clockwise me-2"></i>Resend OTP
+              </button>
+            </div>
+          }
+
+          <button 
+            type="submit" 
+            class="btn-submit" 
+            [disabled]="!isFormValid()">
+            Submit Request <i class="bi bi-arrow-right"></i>
+          </button>
+        </form>
+      }
+
+      <!-- Step 2: Success Message -->
+      @if (currentStep() === 'success') {
+        <div class="success-message">
+          <div class="success-icon">
+            <i class="bi bi-check-circle-fill"></i>
+          </div>
+          <h4>Request Submitted Successfully!</h4>
+          <p>Our team will contact you shortly with a quote for {{ category?.name }}.</p>
+          <button class="btn-close-success" (click)="onClose()">
+            Close
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</div>

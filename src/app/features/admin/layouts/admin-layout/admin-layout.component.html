@@ -1,0 +1,65 @@
+<div class="admin-layout" [class.sidebar-collapsed]="isSidebarCollapsed()">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="bi bi-shield-lock-fill"></i>
+                @if (!isSidebarCollapsed()) {
+                    <span>Admin Panel</span>
+                }
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            @for (item of menuItems; track item.route) {
+                <a
+                    [routerLink]="item.route"
+                    routerLinkActive="active"
+                    class="nav-item"
+                    [title]="item.label"
+                >
+                    <i [class]="'bi ' + item.icon"></i>
+                    @if (!isSidebarCollapsed()) {
+                        <span>{{ item.label }}</span>
+                    }
+                </a>
+            }
+        </nav>
+
+        <div class="sidebar-footer">
+            <button class="nav-item logout-btn" (click)="logout()" title="Logout">
+                <i class="bi bi-box-arrow-right"></i>
+                @if (!isSidebarCollapsed()) {
+                    <span>Logout</span>
+                }
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Top Header -->
+        <header class="top-header">
+            <button class="sidebar-toggle" (click)="toggleSidebar()">
+                <i class="bi bi-list"></i>
+            </button>
+
+            <div class="header-right">
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="bi bi-person-circle"></i>
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">{{ currentUser()?.name }}</span>
+                        <span class="user-role">Master Admin</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="page-content">
+            <router-outlet></router-outlet>
+        </main>
+    </div>
+</div>

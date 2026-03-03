@@ -1,0 +1,281 @@
+<div class="dashboard-container">
+    <div class="dashboard-content">
+        <div class="container">
+            <div class="dashboard-welcome">
+                <h1 class="dashboard-title">Buyer Dashboard</h1>
+                <p class="dashboard-subtitle">Welcome back, {{ buyer()?.name }}!</p>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-6 col-lg-3">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="bi bi-file-text"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 class="stat-number">{{ statistics().total }}</h3>
+                            <p class="stat-label">Total Quotes</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-3">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="bi bi-clock-history"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 class="stat-number">{{ statistics().pending }}</h3>
+                            <p class="stat-label">Pending Quotes</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-3">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 class="stat-number">{{ statistics().in_process }}</h3>
+                            <p class="stat-label">In Process</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-lg-3">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 class="stat-number">{{ statistics().completed }}</h3>
+                            <p class="stat-label">Completed</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-lg-8">
+                    <div class="info-card">
+                        <h3 class="card-title">Account Information</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="info-label">Name:</span>
+                                <span class="info-value">{{ buyer()?.name }}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Email:</span>
+                                <span class="info-value">{{ buyer()?.email }}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Mobile:</span>
+                                <span class="info-value">{{ buyer()?.mobile }}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Role:</span>
+                                <span class="info-value">
+                                    <span class="badge badge-buyer">{{ buyer()?.role }}</span>
+                                </span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Status:</span>
+                                <span class="info-value">
+                                    @if (buyer()?.isVerified) {
+                                        <span class="badge badge-verified">
+                                            <i class="bi bi-check-circle me-1"></i>
+                                            Verified
+                                        </span>
+                                    } @else {
+                                        <span class="badge badge-unverified">
+                                            <i class="bi bi-x-circle me-1"></i>
+                                            Not Verified
+                                        </span>
+                                    }
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="info-card">
+                        <h3 class="card-title">Quick Actions</h3>
+                        <div class="quick-actions">
+                            <button class="action-btn" (click)="viewQuotes()">
+                                <i class="bi bi-list-ul me-2"></i>
+                                View Quotes
+                            </button>
+                            <button class="action-btn">
+                                <i class="bi bi-person-circle me-2"></i>
+                                Edit Profile
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Quotes List Modal -->
+@if (showQuotesList()) {
+    <div class="modal-backdrop" (click)="closeQuotesList()"></div>
+    <div class="modal-container quotes-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>My Quote Requests</h3>
+                <button class="modal-close" (click)="closeQuotesList()">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                @if (isLoading()) {
+                    <div class="loading-state">
+                        <i class="bi bi-arrow-repeat rotating"></i>
+                        <p>Loading quotes...</p>
+                    </div>
+                } @else if (quotes().length === 0) {
+                    <div class="empty-state">
+                        <i class="bi bi-inbox"></i>
+                        <h4>No Quote Requests</h4>
+                        <p>You haven't submitted any quote requests yet.</p>
+                    </div>
+                } @else {
+                    <div class="table-container">
+                        <table class="quotes-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Category</th>
+                                    <th>Status</th>
+                                    <th>Followups</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (quote of quotes(); track quote.id) {
+                                    <tr>
+                                        <td>{{ formatDate(quote.created_at) }}</td>
+                                        <td>
+                                            <div class="category-info">
+                                                <strong>{{ quote.category_name }}</strong>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge" [ngClass]="getStatusBadgeClass(quote.status)">
+                                                {{ quote.status }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="followup-count">
+                                                <i class="bi bi-chat-dots"></i> {{ quote.followup_count }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <button 
+                                                class="btn-view"
+                                                (click)="viewQuoteDetails(quote)">
+                                                <i class="bi bi-eye"></i> View Details
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Quote Details Modal -->
+@if (showQuoteDetails() && selectedQuote()) {
+    <div class="modal-backdrop" (click)="closeQuoteDetails()"></div>
+    <div class="modal-container quote-details-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Quote Request Details</h3>
+                <button class="modal-close" (click)="closeQuoteDetails()">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Quote Details -->
+                <div class="quote-details-section">
+                    <h4>Request Information</h4>
+                    <div class="details-grid">
+                        <div class="detail-item">
+                            <span class="label">Category:</span>
+                            <span class="value">{{ selectedQuote()?.category_name }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Status:</span>
+                            <span class="value">
+                                <span class="badge" [ngClass]="getStatusBadgeClass(selectedQuote()!.status)">
+                                    {{ selectedQuote()?.status }}
+                                </span>
+                            </span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Name:</span>
+                            <span class="value">{{ selectedQuote()?.name }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Email:</span>
+                            <span class="value">{{ selectedQuote()?.email }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Phone:</span>
+                            <span class="value">{{ selectedQuote()?.phone }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Requested:</span>
+                            <span class="value">{{ formatDate(selectedQuote()!.created_at) }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Followup History -->
+                @if (selectedQuote()?.followups && selectedQuote()!.followups.length > 0) {
+                    <div class="followup-history">
+                        <h4>Follow-up History</h4>
+                        <div class="followup-list">
+                            @for (followup of selectedQuote()!.followups; track followup.id) {
+                                <div class="followup-item">
+                                    <div class="followup-header">
+                                        <div class="followup-meta">
+                                            <span class="admin-name">
+                                                <i class="bi bi-person-circle"></i>
+                                                {{ followup.admin_name }}
+                                            </span>
+                                            <span class="followup-date">
+                                                {{ formatDate(followup.created_at) }}
+                                            </span>
+                                        </div>
+                                        <span class="badge" [ngClass]="getStatusBadgeClass(followup.status)">
+                                            {{ followup.status }}
+                                        </span>
+                                    </div>
+                                    <div class="followup-text">
+                                        {{ followup.followup_text }}
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                } @else {
+                    <div class="no-followups">
+                        <i class="bi bi-chat-dots"></i>
+                        <p>No follow-ups yet. Our team will contact you soon.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}

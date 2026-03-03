@@ -1,0 +1,444 @@
+<div class="categories-page">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="header-left">
+            <h1><i class="bi bi-folder-fill"></i> Manage Categories</h1>
+            <p>Create and manage product categories</p>
+        </div>
+        <div class="header-right">
+            <button class="btn btn-secondary" (click)="openUploadModal()">
+                <i class="bi bi-upload"></i>
+                Upload Excel
+            </button>
+            <button class="btn btn-primary" (click)="openCreateModal()">
+                <i class="bi bi-plus-circle"></i>
+                Add New Category
+            </button>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-card">
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input
+                type="text"
+                placeholder="Search categories..."
+                [value]="searchQuery()"
+                (input)="onSearch($event)"
+            />
+        </div>
+
+        <div class="filter-group">
+            <select (change)="onFilterStatus($event)" [value]="filterStatus()">
+                <option value="">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Categories Grid -->
+    <div class="table-card">
+        @if (isLoading()) {
+            <div class="loading-state">
+                <div class="spinner-border"></div>
+                <p>Loading categories...</p>
+            </div>
+        } @else if (categories().length === 0) {
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <h3>No categories found</h3>
+                <p>Create your first category to get started</p>
+                <button class="btn btn-primary" (click)="openCreateModal()">
+                    <i class="bi bi-plus-circle"></i>
+                    Add New Category
+                </button>
+            </div>
+        } @else {
+            <div class="categories-grid">
+                @for (category of categories(); track category.id) {
+                    <div class="category-card">
+                        <div class="category-image">
+                            @if (category.image_url) {
+                                <img [src]="category.image_url" [alt]="category.name" />
+                            } @else if (category.icon) {
+                                <div class="category-icon">
+                                    <i [class]="'bi ' + category.icon"></i>
+                                </div>
+                            } @else {
+                                <div class="category-icon">
+                                    <i class="bi bi-folder"></i>
+                                </div>
+                            }
+                        </div>
+                        <div class="category-content">
+                            <h3>{{ category.name }}</h3>
+                            <p class="category-slug">{{ category.slug }}</p>
+                            <p class="category-description">{{ category.description || 'No description' }}</p>
+                            <div class="category-meta">
+                                @if (category.is_active) {
+                                    <span class="badge badge-success">
+                                        <i class="bi bi-check-circle"></i> Active
+                                    </span>
+                                } @else {
+                                    <span class="badge badge-danger">
+                                        <i class="bi bi-x-circle"></i> Inactive
+                                    </span>
+                                }
+                                <span class="meta-text">Order: {{ category.display_order }}</span>
+                            </div>
+                        </div>
+                        <div class="category-actions">
+                            <button 
+                                class="btn-icon btn-primary"
+                                (click)="openEditModal(category)"
+                                title="Edit Category"
+                            >
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button 
+                                class="btn-icon btn-danger"
+                                (click)="deleteCategory(category.id)"
+                                title="Delete Category"
+                            >
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination">
+                <button
+                    class="page-btn"
+                    (click)="previousPage()"
+                    [disabled]="currentPage() === 1"
+                >
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+
+                @for (page of getPageNumbers(); track page) {
+                    @if (page === -1) {
+                        <span class="page-dots">...</span>
+                    } @else {
+                        <button
+                            class="page-btn"
+                            [class.active]="page === currentPage()"
+                            (click)="goToPage(page)"
+                        >
+                            {{ page }}
+                        </button>
+                    }
+                }
+
+                <button
+                    class="page-btn"
+                    (click)="nextPage()"
+                    [disabled]="currentPage() === totalPages()"
+                >
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Category Modal -->
+@if (showModal()) {
+    <div class="modal-overlay" (click)="closeModal()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <h2>
+                    <i class="bi bi-folder-plus"></i>
+                    {{ isEditMode() ? 'Edit Category' : 'Add New Category' }}
+                </h2>
+                <button class="close-btn" (click)="closeModal()">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="name">Category Name *</label>
+                        <input
+                            type="text"
+                            id="name"
+                            formControlName="name"
+                            class="form-control"
+                            placeholder="e.g., Electronics"
+                            (input)="generateSlug($event)"
+                        />
+                        @if (categoryForm.get('name')?.invalid && categoryForm.get('name')?.touched) {
+                            <div class="error-message">Category name is required (min 2 characters)</div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label for="slug">Slug *</label>
+                        <input
+                            type="text"
+                            id="slug"
+                            formControlName="slug"
+                            class="form-control"
+                            placeholder="e.g., electronics"
+                        />
+                        <small class="form-hint">URL-friendly version of the name</small>
+                        @if (categoryForm.get('slug')?.invalid && categoryForm.get('slug')?.touched) {
+                            <div class="error-message">Slug is required (min 2 characters)</div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Description</label>
+                        <textarea
+                            id="description"
+                            formControlName="description"
+                            class="form-control"
+                            rows="3"
+                            placeholder="Brief description of the category"
+                        ></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="image_url">Image URL</label>
+                        <input
+                            type="url"
+                            id="image_url"
+                            formControlName="image_url"
+                            class="form-control"
+                            placeholder="https://example.com/image.jpg"
+                        />
+                        <small class="form-hint">Enter a valid image URL (jpg, png, webp)</small>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="icon">Icon (Bootstrap Icon)</label>
+                            <input
+                                type="text"
+                                id="icon"
+                                formControlName="icon"
+                                class="form-control"
+                                placeholder="e.g., bi-laptop"
+                            />
+                            <small class="form-hint">Example: bi-laptop, bi-phone, bi-cart</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="order">Display Order</label>
+                            <input
+                                type="number"
+                                id="order"
+                                formControlName="display_order"
+                                class="form-control"
+                                min="0"
+                            />
+                            <small class="form-hint">Lower numbers appear first</small>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" formControlName="is_active" />
+                            <span>Active (visible to users)</span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" formControlName="show_on_home" />
+                            <span>Show on Home Page</span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" formControlName="show_in_menu" />
+                            <span>Show in Menu</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" (click)="closeModal()">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary" [disabled]="actionLoading()">
+                        @if (actionLoading()) {
+                            <span class="spinner-border spinner-border-sm"></span>
+                            Saving...
+                        } @else {
+                            <i class="bi bi-check-circle"></i>
+                            {{ isEditMode() ? 'Update Category' : 'Create Category' }}
+                        }
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+
+<!-- Upload Excel Modal -->
+@if (showUploadModal()) {
+    <div class="modal-overlay" (click)="closeUploadModal()">
+        <div class="modal-content upload-modal" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <h2>
+                    <i class="bi bi-upload"></i>
+                    Upload Categories from Excel
+                </h2>
+                <button class="close-btn" (click)="closeUploadModal()">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                @if (!uploadResults()) {
+                    <!-- Upload Instructions -->
+                    <div class="upload-instructions">
+                        <h4>Instructions:</h4>
+                        <ol>
+                            <li>Download the template file below</li>
+                            <li>Fill in your category data following the format</li>
+                            <li>Save the file as Excel (.xlsx, .xls) or CSV (.csv)</li>
+                            <li>Upload the file using the button below</li>
+                        </ol>
+                        
+                        <div class="template-section">
+                            <h4>Required Columns:</h4>
+                            <ul class="column-list">
+                                <li><strong>name</strong> - Category name (required)</li>
+                                <li><strong>slug</strong> - URL-friendly name (required)</li>
+                                <li><strong>description</strong> - Category description (optional)</li>
+                                <li><strong>icon</strong> - Bootstrap icon class (optional)</li>
+                                <li><strong>image_url</strong> - Image URL (optional)</li>
+                                <li><strong>display_order</strong> - Display order number (default: 0)</li>
+                                <li><strong>is_active</strong> - true/false (default: true)</li>
+                                <li><strong>show_on_home</strong> - true/false (default: true)</li>
+                                <li><strong>show_in_menu</strong> - true/false (default: true)</li>
+                            </ul>
+                        </div>
+
+                        <button class="btn btn-outline-primary" (click)="downloadTemplate()">
+                            <i class="bi bi-download"></i>
+                            Download Template
+                        </button>
+                    </div>
+
+                    <!-- File Upload Section -->
+                    <div class="upload-section">
+                        <div class="file-input-wrapper">
+                            <input 
+                                type="file" 
+                                id="excelFile" 
+                                accept=".xlsx,.xls,.csv"
+                                (change)="onFileSelected($event)"
+                                class="file-input"
+                            />
+                            <label for="excelFile" class="file-input-label">
+                                <i class="bi bi-file-earmark-excel"></i>
+                                @if (selectedFile()) {
+                                    <span>{{ selectedFile()!.name }}</span>
+                                } @else {
+                                    <span>Choose Excel file or drag here</span>
+                                }
+                            </label>
+                        </div>
+
+                        @if (selectedFile()) {
+                            <div class="file-info">
+                                <i class="bi bi-check-circle text-success"></i>
+                                <span>{{ selectedFile()!.name }} ({{ (selectedFile()!.size / 1024).toFixed(2) }} KB)</span>
+                            </div>
+                        }
+
+                        @if (uploadLoading()) {
+                            <div class="upload-progress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" [style.width.%]="uploadProgress()"></div>
+                                </div>
+                                <p>Uploading... {{ uploadProgress() }}%</p>
+                            </div>
+                        }
+                    </div>
+                } @else {
+                    <!-- Upload Results -->
+                    <div class="upload-results">
+                        <div class="results-header">
+                            <i class="bi bi-check-circle-fill text-success"></i>
+                            <h3>Upload Complete!</h3>
+                        </div>
+
+                        <div class="results-stats">
+                            <div class="stat-card success">
+                                <i class="bi bi-check-circle"></i>
+                                <div class="stat-content">
+                                    <span class="stat-number">{{ uploadResults().created || 0 }}</span>
+                                    <span class="stat-label">Created</span>
+                                </div>
+                            </div>
+
+                            <div class="stat-card warning">
+                                <i class="bi bi-arrow-repeat"></i>
+                                <div class="stat-content">
+                                    <span class="stat-number">{{ uploadResults().updated || 0 }}</span>
+                                    <span class="stat-label">Updated</span>
+                                </div>
+                            </div>
+
+                            <div class="stat-card error">
+                                <i class="bi bi-x-circle"></i>
+                                <div class="stat-content">
+                                    <span class="stat-number">{{ uploadResults().failed || 0 }}</span>
+                                    <span class="stat-label">Failed</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (uploadResults().errors && uploadResults().errors.length > 0) {
+                            <div class="error-list">
+                                <h4>Errors:</h4>
+                                <ul>
+                                    @for (error of uploadResults().errors; track error) {
+                                        <li>{{ error }}</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="modal-footer">
+                @if (!uploadResults()) {
+                    <button type="button" class="btn btn-secondary" (click)="closeUploadModal()">
+                        Cancel
+                    </button>
+                    <button 
+                        type="button" 
+                        class="btn btn-primary" 
+                        (click)="uploadExcelFile()"
+                        [disabled]="!selectedFile() || uploadLoading()"
+                    >
+                        @if (uploadLoading()) {
+                            <span class="spinner-border spinner-border-sm"></span>
+                            Uploading...
+                        } @else {
+                            <i class="bi bi-upload"></i>
+                            Upload File
+                        }
+                    </button>
+                } @else {
+                    <button type="button" class="btn btn-primary" (click)="closeUploadModal()">
+                        <i class="bi bi-check-circle"></i>
+                        Done
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+}

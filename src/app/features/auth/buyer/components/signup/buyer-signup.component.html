@@ -1,0 +1,193 @@
+<div class="signup-container">
+    <!-- Firebase reCAPTCHA container (invisible) -->
+    <div id="recaptcha-container"></div>
+    
+    <div class="signup-card">
+        <div class="signup-header">
+            <h2 class="signup-title">Buyer Signup</h2>
+            <p class="signup-subtitle">Create your buyer account to get started</p>
+        </div>
+
+        @if (errorMessage()) {
+            <div class="alert alert-error">
+                <i class="bi bi-exclamation-circle me-2"></i>
+                {{ errorMessage() }}
+            </div>
+        }
+
+        <form [formGroup]="signupForm" (ngSubmit)="onSubmit()" class="signup-form">
+            <div class="form-group">
+                <label for="name" class="form-label">Full Name *</label>
+                <input 
+                    type="text" 
+                    id="name"
+                    class="form-control"
+                    [class.is-invalid]="isFieldInvalid('name')"
+                    formControlName="name"
+                    placeholder="Enter your full name">
+                @if (isFieldInvalid('name')) {
+                    <div class="error-message">
+                        {{ getFieldError('name') }}
+                    </div>
+                }
+            </div>
+
+            <div class="form-group">
+                <label for="email" class="form-label">Email Address *</label>
+                <input 
+                    type="email" 
+                    id="email"
+                    class="form-control"
+                    [class.is-invalid]="isFieldInvalid('email')"
+                    formControlName="email"
+                    placeholder="Enter your email">
+                @if (isFieldInvalid('email')) {
+                    <div class="error-message">
+                        {{ getFieldError('email') }}
+                    </div>
+                }
+            </div>
+
+            <div class="form-group">
+                <label for="mobile" class="form-label">Mobile Number *</label>
+                <div class="phone-input-wrapper">
+                    <input 
+                        type="tel" 
+                        id="mobile"
+                        class="form-control"
+                        [class.is-invalid]="isFieldInvalid('mobile')"
+                        [class.is-valid]="otpVerified()"
+                        formControlName="mobile"
+                        placeholder="Enter 10-digit mobile number"
+                        maxlength="10"
+                        (input)="onMobileChange()">
+                    @if (signupForm.get('mobile')?.valid && !otpSent()) {
+                        <button 
+                            type="button" 
+                            class="btn-send-otp-inline"
+                            (click)="onSendOtp()"
+                            [disabled]="isLoading()">
+                            @if (isLoading()) {
+                                <span class="spinner-small"></span>
+                            } @else {
+                                Send OTP
+                            }
+                        </button>
+                    }
+                </div>
+                @if (isFieldInvalid('mobile')) {
+                    <div class="error-message">
+                        {{ getFieldError('mobile') }}
+                    </div>
+                }
+            </div>
+
+            <!-- OTP Fields -->
+            @if (showOtpFields() && otpSent()) {
+                <div class="form-group otp-section">
+                    <label class="form-label">Enter OTP *</label>
+                    <p class="otp-info-text">
+                        <i class="bi bi-shield-check me-2"></i>
+                        OTP sent to {{ signupForm.get('mobile')?.value }}
+                    </p>
+                    
+                    <!-- Firebase SMS Notice -->
+                    <div class="alert alert-info" style="font-size: 0.9rem; padding: 0.75rem; margin-bottom: 1rem; background-color: #e7f3ff; border: 1px solid #b3d9ff; border-radius: 4px;">
+                        <i class="bi bi-phone me-2"></i>
+                        <strong>SMS Sent:</strong> Check your mobile phone for the OTP code.
+                        <br>
+                        <small>OTP will arrive within 30 seconds via SMS</small>
+                    </div>
+                    
+                    <div class="otp-inputs">
+                        @for (value of otpValues(); track $index) {
+                            <input 
+                                #otpInput
+                                type="text" 
+                                class="otp-input"
+                                [class.verified]="otpVerified()"
+                                maxlength="1"
+                                [value]="value"
+                                (input)="onOtpInput($event, $index)"
+                                (keydown)="onOtpKeyDown($event, $index)"
+                                (paste)="onOtpPaste($event)"
+                                inputmode="numeric"
+                                pattern="[0-9]">
+                        }
+                    </div>
+
+                    @if (isVerifyingOtp()) {
+                        <div class="otp-status verifying">
+                            <span class="spinner-small"></span>
+                            Verifying OTP...
+                        </div>
+                    }
+                    
+                    @if (otpVerified()) {
+                        <div class="otp-status verified">
+                            <i class="bi bi-check-circle-fill me-2"></i>
+                            Mobile number verified successfully!
+                        </div>
+                    }
+                    
+                    @if (otpError()) {
+                        <div class="otp-status error">
+                            <i class="bi bi-exclamation-circle me-2"></i>
+                            {{ otpError() }}
+                        </div>
+                    }
+                    
+                    <button 
+                        type="button" 
+                        class="btn-resend-inline"
+                        (click)="onResendOtp()">
+                        <i class="bi bi-arrow-clockwise me-2"></i>Resend OTP
+                    </button>
+                </div>
+            }
+
+            <div class="form-group">
+                <label for="password" class="form-label">Password *</label>
+                <div class="password-input-wrapper">
+                    <input 
+                        [type]="showPassword() ? 'text' : 'password'"
+                        id="password"
+                        class="form-control"
+                        [class.is-invalid]="isFieldInvalid('password')"
+                        formControlName="password"
+                        placeholder="Enter your password">
+                    <button 
+                        type="button" 
+                        class="password-toggle"
+                        (click)="togglePasswordVisibility()">
+                        <i class="bi" [class.bi-eye]="!showPassword()" [class.bi-eye-slash]="showPassword()"></i>
+                    </button>
+                </div>
+                @if (isFieldInvalid('password')) {
+                    <div class="error-message">
+                        {{ getFieldError('password') }}
+                    </div>
+                }
+            </div>
+
+            <button 
+                type="submit" 
+                class="btn-submit"
+                [disabled]="!isFormValid() || isLoading()">
+                @if (isLoading()) {
+                    <span class="spinner"></span>
+                    Creating Account...
+                } @else {
+                    Sign Up <i class="bi bi-arrow-right ms-2"></i>
+                }
+            </button>
+        </form>
+
+        <div class="signup-footer">
+            <p class="login-link">
+                Already have an account? 
+                <a routerLink="/buyer/login">Login here</a>
+            </p>
+        </div>
+    </div>
+</div>

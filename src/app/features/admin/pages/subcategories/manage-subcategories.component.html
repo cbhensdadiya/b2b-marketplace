@@ -1,0 +1,466 @@
+<div class="subcategories-page">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="header-left">
+            <h1><i class="bi bi-diagram-3-fill"></i> Manage Subcategories</h1>
+            <p>Manage subcategories and map them to categories</p>
+        </div>
+        <div class="header-right">
+            <button class="btn btn-secondary" (click)="openUploadModal()">
+                <i class="bi bi-upload"></i>
+                Upload Excel
+            </button>
+            <button class="btn btn-primary" (click)="openCreateModal()">
+                <i class="bi bi-plus-circle"></i>
+                Add Subcategory
+            </button>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-card">
+        <div class="filter-group">
+            <label>Filter by Category:</label>
+            <select (change)="onFilterCategory($event)" [value]="filterCategory()">
+                <option value="">All Categories</option>
+                @for (category of categories(); track category.id) {
+                    <option [value]="category.id">{{ category.name }}</option>
+                }
+            </select>
+        </div>
+        <div class="total-count">
+            Total: {{ totalSubcategories() }} subcategories
+        </div>
+    </div>
+
+    <!-- Subcategories Table -->
+    <div class="table-card">
+        @if (isLoading()) {
+            <div class="loading-state">
+                <div class="spinner-border"></div>
+                <p>Loading subcategories...</p>
+            </div>
+        } @else if (subcategories().length === 0) {
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <h3>No subcategories found</h3>
+                <p>Start by adding your first subcategory</p>
+                <button class="btn btn-primary" (click)="openCreateModal()">
+                    <i class="bi bi-plus-circle"></i>
+                    Add Subcategory
+                </button>
+            </div>
+        } @else {
+            <div class="table-responsive">
+                <table class="subcategories-table">
+                    <thead>
+                        <tr>
+                            <th>Subcategory</th>
+                            <th>Category</th>
+                            <th>Slug</th>
+                            <th>Display Order</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (subcategory of subcategories(); track subcategory.id) {
+                            <tr>
+                                <td>
+                                    <div class="subcategory-cell">
+                                        @if (subcategory.icon) {
+                                            <i class="bi {{ subcategory.icon }}"></i>
+                                        } @else {
+                                            <i class="bi bi-tag"></i>
+                                        }
+                                        <span>{{ subcategory.name }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge badge-category">
+                                        {{ getCategoryName(subcategory.category_id) }}
+                                    </span>
+                                </td>
+                                <td><code>{{ subcategory.slug }}</code></td>
+                                <td>{{ subcategory.display_order }}</td>
+                                <td>
+                                    @if (subcategory.is_active) {
+                                        <span class="badge badge-success">
+                                            <i class="bi bi-check-circle"></i> Active
+                                        </span>
+                                    } @else {
+                                        <span class="badge badge-danger">
+                                            <i class="bi bi-x-circle"></i> Inactive
+                                        </span>
+                                    }
+                                </td>
+                                <td>{{ subcategory.created_at | date:'short' }}</td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button
+                                            class="btn-icon btn-warning"
+                                            (click)="openEditModal(subcategory)"
+                                            title="Edit"
+                                        >
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button
+                                            class="btn-icon btn-danger"
+                                            (click)="deleteSubcategory(subcategory.id)"
+                                            title="Delete"
+                                        >
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination">
+                <button
+                    class="page-btn"
+                    (click)="previousPage()"
+                    [disabled]="currentPage() === 1"
+                >
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+
+                @for (page of getPageNumbers(); track page) {
+                    @if (page === -1) {
+                        <span class="page-dots">...</span>
+                    } @else {
+                        <button
+                            class="page-btn"
+                            [class.active]="page === currentPage()"
+                            (click)="goToPage(page)"
+                        >
+                            {{ page }}
+                        </button>
+                    }
+                }
+
+                <button
+                    class="page-btn"
+                    (click)="nextPage()"
+                    [disabled]="currentPage() === totalPages()"
+                >
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Create/Edit Modal -->
+@if (showModal()) {
+    <div class="modal-overlay" (click)="closeModal()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <h2>
+                    <i class="bi bi-{{ isEditMode() ? 'pencil-square' : 'plus-circle' }}"></i>
+                    {{ isEditMode() ? 'Edit' : 'Add New' }} Subcategory
+                </h2>
+                <button class="close-btn" (click)="closeModal()">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <form [formGroup]="subcategoryForm" (ngSubmit)="saveSubcategory()">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="category">Category <span class="required">*</span></label>
+                        <select
+                            id="category"
+                            formControlName="category_id"
+                            class="form-control"
+                        >
+                            <option value="">Select Category</option>
+                            @for (category of categories(); track category.id) {
+                                <option [value]="category.id">{{ category.name }}</option>
+                            }
+                        </select>
+                        @if (subcategoryForm.get('category_id')?.invalid && subcategoryForm.get('category_id')?.touched) {
+                            <div class="error-message">Category is required</div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label for="name">Name <span class="required">*</span></label>
+                        <input
+                            type="text"
+                            id="name"
+                            formControlName="name"
+                            class="form-control"
+                            placeholder="Enter subcategory name"
+                            (input)="generateSlug($event)"
+                        />
+                        @if (subcategoryForm.get('name')?.invalid && subcategoryForm.get('name')?.touched) {
+                            <div class="error-message">
+                                @if (subcategoryForm.get('name')?.errors?.['required']) {
+                                    Name is required
+                                }
+                                @if (subcategoryForm.get('name')?.errors?.['minlength']) {
+                                    Name must be at least 2 characters
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label for="slug">Slug <span class="required">*</span></label>
+                        <input
+                            type="text"
+                            id="slug"
+                            formControlName="slug"
+                            class="form-control"
+                            placeholder="auto-generated-slug"
+                        />
+                        @if (subcategoryForm.get('slug')?.invalid && subcategoryForm.get('slug')?.touched) {
+                            <div class="error-message">Slug is required</div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Description</label>
+                        <textarea
+                            id="description"
+                            formControlName="description"
+                            class="form-control"
+                            rows="3"
+                            placeholder="Enter subcategory description"
+                        ></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="icon">Icon (Bootstrap Icon class)</label>
+                        <input
+                            type="text"
+                            id="icon"
+                            formControlName="icon"
+                            class="form-control"
+                            placeholder="bi-tag"
+                        />
+                        <small>Example: bi-tag, bi-box, bi-gear</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="display_order">Display Order</label>
+                        <input
+                            type="number"
+                            id="display_order"
+                            formControlName="display_order"
+                            class="form-control"
+                            min="0"
+                        />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input
+                                type="checkbox"
+                                formControlName="is_active"
+                            />
+                            <span>Active</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        (click)="closeModal()"
+                        [disabled]="actionLoading()"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                        [disabled]="actionLoading() || subcategoryForm.invalid"
+                    >
+                        @if (actionLoading()) {
+                            <span class="spinner-border spinner-border-sm"></span>
+                            Saving...
+                        } @else {
+                            <i class="bi bi-check-circle"></i>
+                            {{ isEditMode() ? 'Update' : 'Create' }} Subcategory
+                        }
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+
+<!-- Upload Excel Modal -->
+@if (showUploadModal()) {
+    <div class="modal-overlay" (click)="closeUploadModal()">
+        <div class="modal-content upload-modal" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <h2>
+                    <i class="bi bi-upload"></i>
+                    Upload Subcategories from Excel
+                </h2>
+                <button class="close-btn" (click)="closeUploadModal()">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                @if (!uploadResults()) {
+                    <!-- Upload Instructions -->
+                    <div class="upload-instructions">
+                        <h4>Instructions:</h4>
+                        <ol>
+                            <li>Download the template file below</li>
+                            <li>Fill in your subcategory data following the format</li>
+                            <li>Use either <strong>category_name</strong> OR <strong>category_id</strong> to map to parent category</li>
+                            <li>Category name is easier (e.g., "Electronics") but must match exactly</li>
+                            <li>Save the file as Excel (.xlsx, .xls) or CSV (.csv)</li>
+                            <li>Upload the file using the button below</li>
+                        </ol>
+                        
+                        <div class="template-section">
+                            <h4>Required Columns:</h4>
+                            <ul class="column-list">
+                                <li><strong>category_name</strong> - Parent category name (required if no category_id)</li>
+                                <li><strong>category_id</strong> - Parent category UUID (required if no category_name)</li>
+                                <li><strong>name</strong> - Subcategory name (required)</li>
+                                <li><strong>slug</strong> - URL-friendly name (required)</li>
+                                <li><strong>description</strong> - Subcategory description (optional)</li>
+                                <li><strong>icon</strong> - Bootstrap icon class (optional)</li>
+                                <li><strong>display_order</strong> - Display order number (default: 0)</li>
+                                <li><strong>is_active</strong> - true/false (default: true)</li>
+                            </ul>
+                            <div class="mapping-note">
+                                <i class="bi bi-info-circle"></i>
+                                <span>You can use <strong>category_name</strong> (easier) or <strong>category_id</strong> (more precise). If both provided, category_id takes priority.</span>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-outline-primary" (click)="downloadTemplate()">
+                            <i class="bi bi-download"></i>
+                            Download Template
+                        </button>
+                    </div>
+
+                    <!-- File Upload Section -->
+                    <div class="upload-section">
+                        <div class="file-input-wrapper">
+                            <input 
+                                type="file" 
+                                id="excelFile" 
+                                accept=".xlsx,.xls,.csv"
+                                (change)="onFileSelected($event)"
+                                class="file-input"
+                            />
+                            <label for="excelFile" class="file-input-label">
+                                <i class="bi bi-file-earmark-excel"></i>
+                                @if (selectedFile()) {
+                                    <span>{{ selectedFile()!.name }}</span>
+                                } @else {
+                                    <span>Choose Excel file or drag here</span>
+                                }
+                            </label>
+                        </div>
+
+                        @if (selectedFile()) {
+                            <div class="file-info">
+                                <i class="bi bi-check-circle text-success"></i>
+                                <span>{{ selectedFile()!.name }} ({{ (selectedFile()!.size / 1024).toFixed(2) }} KB)</span>
+                            </div>
+                        }
+
+                        @if (uploadLoading()) {
+                            <div class="upload-progress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" [style.width.%]="uploadProgress()"></div>
+                                </div>
+                                <p>Uploading... {{ uploadProgress() }}%</p>
+                            </div>
+                        }
+                    </div>
+                } @else {
+                    <!-- Upload Results -->
+                    <div class="upload-results">
+                        <div class="results-header">
+                            <i class="bi bi-check-circle-fill text-success"></i>
+                            <h3>Upload Complete!</h3>
+                        </div>
+
+                        <div class="results-stats">
+                            <div class="stat-card success">
+                                <i class="bi bi-check-circle"></i>
+                                <div class="stat-content">
+                                    <span class="stat-number">{{ uploadResults().created || 0 }}</span>
+                                    <span class="stat-label">Created</span>
+                                </div>
+                            </div>
+
+                            <div class="stat-card warning">
+                                <i class="bi bi-arrow-repeat"></i>
+                                <div class="stat-content">
+                                    <span class="stat-number">{{ uploadResults().updated || 0 }}</span>
+                                    <span class="stat-label">Updated</span>
+                                </div>
+                            </div>
+
+                            <div class="stat-card error">
+                                <i class="bi bi-x-circle"></i>
+                                <div class="stat-content">
+                                    <span class="stat-number">{{ uploadResults().failed || 0 }}</span>
+                                    <span class="stat-label">Failed</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (uploadResults().errors && uploadResults().errors.length > 0) {
+                            <div class="error-list">
+                                <h4>Errors:</h4>
+                                <ul>
+                                    @for (error of uploadResults().errors; track error) {
+                                        <li>{{ error }}</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="modal-footer">
+                @if (!uploadResults()) {
+                    <button type="button" class="btn btn-secondary" (click)="closeUploadModal()">
+                        Cancel
+                    </button>
+                    <button 
+                        type="button" 
+                        class="btn btn-primary" 
+                        (click)="uploadExcelFile()"
+                        [disabled]="!selectedFile() || uploadLoading()"
+                    >
+                        @if (uploadLoading()) {
+                            <span class="spinner-border spinner-border-sm"></span>
+                            Uploading...
+                        } @else {
+                            <i class="bi bi-upload"></i>
+                            Upload File
+                        }
+                    </button>
+                } @else {
+                    <button type="button" class="btn btn-primary" (click)="closeUploadModal()">
+                        <i class="bi bi-check-circle"></i>
+                        Done
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+}

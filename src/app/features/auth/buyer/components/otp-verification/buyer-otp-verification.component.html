@@ -1,0 +1,83 @@
+<div class="otp-container">
+    <div class="otp-card">
+        <div class="otp-header">
+            <div class="otp-icon">
+                <i class="bi bi-shield-check"></i>
+            </div>
+            <h2 class="otp-title">Verify Mobile Number</h2>
+            <p class="otp-subtitle">
+                We've sent a 6-digit OTP to<br>
+                <strong>{{ getMaskedMobile() }}</strong>
+            </p>
+        </div>
+
+        @if (errorMessage()) {
+            <div class="alert alert-error">
+                <i class="bi bi-exclamation-circle me-2"></i>
+                {{ errorMessage() }}
+            </div>
+        }
+
+        @if (successMessage()) {
+            <div class="alert alert-success">
+                <i class="bi bi-check-circle me-2"></i>
+                {{ successMessage() }}
+            </div>
+        }
+
+        <div class="otp-form">
+            <div class="otp-inputs">
+                @for (digit of otpValues(); track $index) {
+                    <input 
+                        #otpInput
+                        type="text" 
+                        class="otp-input"
+                        maxlength="1"
+                        (input)="onOtpInput($event, $index)"
+                        (keydown)="onOtpKeyDown($event, $index)"
+                        (paste)="onOtpPaste($event)"
+                        [value]="digit"
+                        inputmode="numeric"
+                        pattern="[0-9]">
+                }
+            </div>
+
+            <button 
+                type="button" 
+                class="btn-verify"
+                (click)="verifyOtp()"
+                [disabled]="isLoading()">
+                @if (isLoading()) {
+                    <span class="spinner"></span>
+                    Verifying...
+                } @else {
+                    Verify OTP <i class="bi bi-check-circle ms-2"></i>
+                }
+            </button>
+
+            <div class="otp-actions">
+                <p class="resend-text">Didn't receive the code?</p>
+                <button 
+                    type="button" 
+                    class="btn-resend"
+                    (click)="resendOtp()"
+                    [disabled]="isResending()">
+                    @if (isResending()) {
+                        <span class="spinner-small"></span>
+                        Resending...
+                    } @else {
+                        <i class="bi bi-arrow-clockwise me-2"></i>
+                        Resend OTP
+                    }
+                </button>
+            </div>
+        </div>
+
+        <div class="otp-footer">
+            <a routerLink="/buyer/signup" class="back-link">
+                <i class="bi bi-arrow-left me-2"></i>
+                Back to Signup
+            </a>
+        </div>
+    </div>
+</div>

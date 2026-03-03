@@ -1,0 +1,211 @@
+<div class="quote-requests-container">
+    <div class="page-header">
+        <h1>Category Quote Requests</h1>
+        <p class="subtitle">Manage and follow up on customer quote requests</p>
+    </div>
+
+    @if (isLoading()) {
+        <div class="loading-state">
+            <i class="bi bi-arrow-repeat rotating"></i>
+            <p>Loading quote requests...</p>
+        </div>
+    } @else if (quoteRequests().length === 0) {
+        <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            <h3>No Quote Requests</h3>
+            <p>There are no quote requests at the moment.</p>
+        </div>
+    } @else {
+        <div class="table-container">
+            <table class="requests-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Customer Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th>Followups</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (request of quoteRequests(); track request.id) {
+                        <tr>
+                            <td>{{ formatDate(request.created_at) }}</td>
+                            <td>
+                                <div class="customer-info">
+                                    <strong>{{ request.name }}</strong>
+                                    @if (request.buyer_name) {
+                                        <span class="badge badge-primary">Registered</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>{{ request.email }}</td>
+                            <td>{{ request.phone }}</td>
+                            <td>
+                                <div class="category-info">
+                                    {{ request.category_name }}
+                                    @if (request.subcategory_name) {
+                                        <small>{{ request.subcategory_name }}</small>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge" [ngClass]="getStatusBadgeClass(request.status)">
+                                    {{ request.status }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="followup-count">
+                                    <i class="bi bi-chat-dots"></i> {{ request.followup_count }}
+                                </span>
+                            </td>
+                            <td>
+                                <button 
+                                    class="btn-followup"
+                                    (click)="openFollowupModal(request)">
+                                    <i class="bi bi-plus-circle"></i> Follow Up
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- Followup Modal -->
+@if (showFollowupModal() && selectedRequest()) {
+    <div class="modal-backdrop" (click)="closeFollowupModal()"></div>
+    <div class="modal-container">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Follow Up - {{ selectedRequest()?.name }}</h3>
+                <button class="modal-close" (click)="closeFollowupModal()">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Request Details -->
+                <div class="request-details">
+                    <div class="detail-row">
+                        <span class="label">Category:</span>
+                        <span class="value">{{ selectedRequest()?.category_name }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Email:</span>
+                        <span class="value">{{ selectedRequest()?.email }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Phone:</span>
+                        <span class="value">{{ selectedRequest()?.phone }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Requested:</span>
+                        <span class="value">{{ formatDate(selectedRequest()?.created_at) }}</span>
+                    </div>
+                </div>
+
+                <!-- New Followup Form -->
+                <div class="followup-form">
+                    <h4>Add New Follow-up</h4>
+                    
+                    <div class="form-group">
+                        <label>Follow-up Text *</label>
+                        <textarea 
+                            class="form-control"
+                            rows="4"
+                            placeholder="Enter your follow-up notes..."
+                            [value]="followupText()"
+                            (input)="followupText.set($any($event.target).value)">
+                        </textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Status *</label>
+                        <div class="status-options">
+                            <label class="status-option">
+                                <input 
+                                    type="radio" 
+                                    name="status"
+                                    value="in-process"
+                                    [checked]="followupStatus() === 'in-process'"
+                                    (change)="followupStatus.set('in-process')">
+                                <span class="status-label">
+                                    <i class="bi bi-hourglass-split"></i> In Process
+                                </span>
+                            </label>
+                            <label class="status-option">
+                                <input 
+                                    type="radio" 
+                                    name="status"
+                                    value="complete"
+                                    [checked]="followupStatus() === 'complete'"
+                                    (change)="followupStatus.set('complete')">
+                                <span class="status-label">
+                                    <i class="bi bi-check-circle"></i> Complete
+                                </span>
+                            </label>
+                            <label class="status-option">
+                                <input 
+                                    type="radio" 
+                                    name="status"
+                                    value="reject"
+                                    [checked]="followupStatus() === 'reject'"
+                                    (change)="followupStatus.set('reject')">
+                                <span class="status-label">
+                                    <i class="bi bi-x-circle"></i> Reject
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button 
+                        class="btn-submit"
+                        [disabled]="!followupText().trim() || isSubmittingFollowup()"
+                        (click)="submitFollowup()">
+                        @if (isSubmittingFollowup()) {
+                            <i class="bi bi-arrow-repeat rotating"></i> Saving...
+                        } @else {
+                            <i class="bi bi-save"></i> Save Follow-up
+                        }
+                    </button>
+                </div>
+
+                <!-- Followup History -->
+                @if (selectedRequest()?.followups && selectedRequest()?.followups.length > 0) {
+                    <div class="followup-history">
+                        <h4>Follow-up History</h4>
+                        <div class="followup-list">
+                            @for (followup of selectedRequest()?.followups; track followup.id) {
+                                <div class="followup-item">
+                                    <div class="followup-header">
+                                        <div class="followup-meta">
+                                            <span class="admin-name">
+                                                <i class="bi bi-person-circle"></i>
+                                                {{ followup.admin_name }}
+                                            </span>
+                                            <span class="followup-date">
+                                                {{ formatDate(followup.created_at) }}
+                                            </span>
+                                        </div>
+                                        <span class="badge" [ngClass]="getStatusBadgeClass(followup.status)">
+                                            {{ followup.status }}
+                                        </span>
+                                    </div>
+                                    <div class="followup-text">
+                                        {{ followup.followup_text }}
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}

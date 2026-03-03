@@ -1,0 +1,19 @@
+<section class="stats-section">
+  <div class="container">
+    <div class="stats-container">
+      <div class="row g-4">
+        @for (stat of stats; track stat.label) {
+          <div class="col-lg-3 col-md-6">
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="bi" [ngClass]="stat.icon"></i>
+              </div>
+              <div class="stat-number">{{ stat.number }}</div>
+              <div class="stat-label">{{ stat.label }}</div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</section>

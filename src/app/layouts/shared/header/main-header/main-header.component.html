@@ -1,0 +1,259 @@
+<header class="main-header" [class.sticky]="isSticky()">
+    <div class="container-fluid">
+        <nav class="navbar navbar-expand-lg">
+            <!-- Left Side: Logo and Search -->
+            <div class="navbar-left d-flex align-items-center">
+                <!-- Logo -->
+                <a routerLink="/" class="navbar-brand">
+                    <img src="assets/images/logo.svg" alt="B2B Marketplace" class="logo">
+                </a>
+
+                <!-- Search Box -->
+                <div class="search-box d-none d-lg-flex">
+                    <form (submit)="onSearchSubmit($event)" class="search-form">
+                        <i class="bi bi-search"></i>
+                        <input 
+                            type="text" 
+                            placeholder="Search products, categories..." 
+                            class="search-input"
+                            [value]="searchQuery()"
+                            (input)="onSearchInput($event)"
+                            autocomplete="off">
+                        @if (searchQuery()) {
+                            <button type="button" class="clear-search" (click)="clearSearch()">
+                                <i class="bi bi-x-circle-fill"></i>
+                            </button>
+                        }
+                    </form>
+
+                    <!-- Search Suggestions Dropdown -->
+                    @if (showSearchSuggestions() && searchSuggestions().length > 0) {
+                        <div class="search-suggestions">
+                            <div class="suggestions-header">
+                                <span>Search Results</span>
+                                <small>{{ searchSuggestions().length }} found</small>
+                            </div>
+                            @for (suggestion of searchSuggestions(); track suggestion.id) {
+                                <button 
+                                    class="suggestion-item"
+                                    (click)="selectSuggestion(suggestion)"
+                                    type="button">
+                                    <div class="suggestion-icon">
+                                        @if (suggestion.icon) {
+                                            <i class="bi {{ suggestion.icon }}"></i>
+                                        } @else if (suggestion.type === 'category') {
+                                            <i class="bi bi-folder"></i>
+                                        } @else {
+                                            <i class="bi bi-tag"></i>
+                                        }
+                                    </div>
+                                    <div class="suggestion-content">
+                                        <div class="suggestion-name">{{ suggestion.name }}</div>
+                                        @if (suggestion.type === 'subcategory' && suggestion.categoryName) {
+                                            <div class="suggestion-category">
+                                                in {{ suggestion.categoryName }}
+                                            </div>
+                                        }
+                                    </div>
+                                    <div class="suggestion-badge">
+                                        @if (suggestion.type === 'category') {
+                                            <span class="badge-category">Category</span>
+                                        } @else {
+                                            <span class="badge-subcategory">Subcategory</span>
+                                        }
+                                    </div>
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Mobile Toggle -->
+            <button 
+                class="navbar-toggler ms-auto" 
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#navbarNav"
+                aria-controls="navbarNav"
+                aria-expanded="false"
+                aria-label="Toggle navigation">
+                <i class="bi bi-list"></i>
+            </button>
+
+            <!-- Right Side: Menu and Auth Buttons -->
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <!-- Desktop Navigation -->
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                    <!-- Categories Dropdown with Mega Menu -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Categories
+                        </a>
+                        <div class="dropdown-menu mega-menu">
+                            <div class="container-fluid">
+                                <div class="row">
+                                    <div class="col-md-4 mega-menu-column">
+                                        <h6 class="mega-menu-title">Metals & Materials</h6>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="bi bi-gear me-2"></i>Steel & Iron
+                                        </a>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="bi bi-gem me-2"></i>Aluminum
+                                        </a>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="bi bi-box me-2"></i>Copper
+                                        </a>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="bi bi-boxes me-2"></i>Zinc & Lead
+                                        </a>
+                                    </div>
+                                    <div class="col-md-4 mega-menu-column">
+                                        <h6 class="mega-menu-title">Construction</h6>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="bi bi-building me-2"></i>Cement
+                                        </a>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="bi bi-hammer me-2"></i>TMT Bars
+                                        </a>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="bi bi-bricks me-2"></i>Bricks & Blocks
+                                        </a>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="bi bi-paint-bucket me-2"></i>Paints & Coatings
+                                        </a>
+                                    </div>
+                                    <div class="col-md-4 mega-menu-column">
+                                        <h6 class="mega-menu-title">Chemicals & Others</h6>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="bi bi-droplet me-2"></i>Polymers & Plastics
+                                        </a>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="bi bi-flask me-2"></i>Industrial Chemicals
+                                        </a>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="bi bi-lightning me-2"></i>Energy & Fuel
+                                        </a>
+                                        <a class="dropdown-item" href="#">
+                                            <i class="bi bi-flower1 me-2"></i>Agriculture Products
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+
+                    <!-- Services Dropdown -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Services
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item" href="#">
+                                    <i class="bi bi-credit-card me-2"></i>Buy Now Pay Later
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="#">
+                                    <i class="bi bi-cash-coin me-2"></i>Raw Material Financing
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="#">
+                                    <i class="bi bi-briefcase me-2"></i>Working Capital
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="#">
+                                    <i class="bi bi-graph-up me-2"></i>Pre-Order Funding
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="#">
+                                    <i class="bi bi-percent me-2"></i>Trade Finance
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <!-- Solutions Dropdown -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Solutions
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#">For Buyers</a></li>
+                            <li><a class="dropdown-item" href="#">For Suppliers</a></li>
+                            <li><a class="dropdown-item" href="#">For Manufacturers</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#">Enterprise Solutions</a></li>
+                        </ul>
+                    </li>
+
+                    <!-- About Link -->
+                    <li class="nav-item">
+                        <a class="nav-link" routerLink="/about">About</a>
+                    </li>
+
+                    <!-- Partners Link -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="#partners">Partners</a>
+                    </li>
+                </ul>
+
+                <!-- Auth Buttons / Profile Section -->
+                <div class="d-flex align-items-center gap-2">
+                    @if (!isAuthenticated()) {
+                        <!-- Not Logged In: Show Login Button Only -->
+                        <a routerLink="/buyer/login" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Login
+                        </a>
+                    } @else {
+                        <!-- Logged In: Show Profile Section -->
+                        <div class="profile-section">
+                            <div class="profile-trigger" (click)="toggleProfileMenu()">
+                                <!-- Profile Photo/Initials -->
+                                <div class="profile-avatar">
+                                    {{ buyerInitials() }}
+                                </div>
+                                <!-- User Name -->
+                                <span class="profile-name d-none d-md-inline">
+                                    {{ currentBuyer()?.name }}
+                                </span>
+                                <!-- Logout Icon -->
+                                <button class="btn-logout" (click)="logout(); $event.stopPropagation()" title="Logout">
+                                    <i class="bi bi-box-arrow-right"></i>
+                                </button>
+                            </div>
+
+                            <!-- Dropdown Menu -->
+                            @if (showProfileMenu()) {
+                                <div class="profile-dropdown">
+                                    <div class="profile-dropdown-header">
+                                        <div class="profile-avatar-large">
+                                            {{ buyerInitials() }}
+                                        </div>
+                                        <div class="profile-info">
+                                            <div class="profile-info-name">{{ currentBuyer()?.name }}</div>
+                                            <div class="profile-info-email">{{ currentBuyer()?.email }}</div>
+                                        </div>
+                                    </div>
+                                    <div class="profile-dropdown-divider"></div>
+                                    <button class="profile-dropdown-item" (click)="navigateToDashboard()">
+                                        <i class="bi bi-speedometer2"></i>
+                                        <span>Dashboard</span>
+                                    </button>
+                                    <button class="profile-dropdown-item" (click)="logout()">
+                                        <i class="bi bi-box-arrow-right"></i>
+                                        <span>Logout</span>
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </nav>
+    </div>
+</header>

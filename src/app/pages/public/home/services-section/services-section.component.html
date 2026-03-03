@@ -1,0 +1,18 @@
+<section id="services" class="services-section">
+    <div class="container">
+        <h2 class="section-title">Our Services</h2>
+        <div class="row g-4">
+            @for (service of services; track service.title) {
+                <div class="col-md-6 col-lg-4">
+                    <div class="service-card">
+                        <div class="service-icon">
+                            <i class="bi {{ service.icon }}"></i>
+                        </div>
+                        <h4 class="service-title">{{ service.title }}</h4>
+                        <p class="service-description">{{ service.description }}</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>

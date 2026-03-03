@@ -1,0 +1,40 @@
+<section class="explore-categories-section">
+  <div class="container">
+    <div class="section-header">
+      <h2 class="section-title">Explore Our Categories</h2>
+      <p class="section-subtitle">
+        Discover a wide range of products across multiple categories
+      </p>
+    </div>
+
+    @if (isLoading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading categories...</p>
+      </div>
+    } @else if (categories().length === 0) {
+      <div class="empty-state">
+        <i class="bi bi-inbox"></i>
+        <p>No categories available at the moment</p>
+      </div>
+    } @else {
+      <app-category-grid 
+        [categories]="categories()"
+        (categoryClick)="onCategoryClick($event)">
+      </app-category-grid>
+
+      <div class="text-center mt-5">
+        <button class="btn-view-all">
+          <i class="bi bi-grid-3x3-gap"></i> View All Categories
+        </button>
+      </div>
+    }
+  </div>
+</section>
+
+@if (showModal()) {
+  <app-category-modal
+    [category]="selectedCategory()"
+    (close)="closeModal()">
+  </app-category-modal>
+}

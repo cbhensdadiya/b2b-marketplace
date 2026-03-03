@@ -1,0 +1,391 @@
+<div class="users-page">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="header-left">
+            <h1><i class="bi bi-people-fill"></i> User Management</h1>
+            <p>Manage all users in the system</p>
+        </div>
+        <div class="header-right">
+            <span class="total-count">Total: {{ totalUsers() }} users</span>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-card">
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input
+                type="text"
+                placeholder="Search by name, email, or mobile..."
+                [value]="searchQuery()"
+                (input)="onSearch($event)"
+            />
+        </div>
+
+        <div class="filter-group">
+            <select (change)="onFilterRole($event)" [value]="filterRole()">
+                <option value="">All Roles</option>
+                <option value="Buyer">Buyer</option>
+                <option value="MasterAdmin">Master Admin</option>
+            </select>
+
+            <select (change)="onFilterStatus($event)" [value]="filterStatus()">
+                <option value="">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="table-card">
+        @if (isLoading()) {
+            <div class="loading-state">
+                <div class="spinner-border"></div>
+                <p>Loading users...</p>
+            </div>
+        } @else if (users().length === 0) {
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <h3>No users found</h3>
+                <p>Try adjusting your search or filters</p>
+            </div>
+        } @else {
+            <div class="table-responsive">
+                <table class="users-table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Email</th>
+                            <th>Mobile</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Verified</th>
+                            <th>Joined</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (user of users(); track user.id) {
+                            <tr>
+                                <td>
+                                    <div class="user-cell">
+                                        <div class="user-avatar">
+                                            {{ user.name.charAt(0).toUpperCase() }}
+                                        </div>
+                                        <span class="user-name">{{ user.name }}</span>
+                                    </div>
+                                </td>
+                                <td>{{ user.email }}</td>
+                                <td>{{ user.mobile }}</td>
+                                <td>
+                                    <span class="badge badge-role">{{ user.role }}</span>
+                                </td>
+                                <td>
+                                    @if (user.is_active) {
+                                        <span class="badge badge-success">
+                                            <i class="bi bi-check-circle"></i> Active
+                                        </span>
+                                    } @else {
+                                        <span class="badge badge-danger">
+                                            <i class="bi bi-x-circle"></i> Inactive
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (user.is_verified) {
+                                        <i class="bi bi-patch-check-fill text-success"></i>
+                                    } @else {
+                                        <i class="bi bi-patch-exclamation-fill text-warning"></i>
+                                    }
+                                </td>
+                                <td>{{ user.created_at | date:'short' }}</td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button
+                                            class="btn-icon btn-primary"
+                                            (click)="viewUser(user)"
+                                            title="View Details"
+                                        >
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button
+                                            class="btn-icon btn-warning"
+                                            (click)="openEditModal(user)"
+                                            title="Edit User"
+                                        >
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination">
+                <button
+                    class="page-btn"
+                    (click)="previousPage()"
+                    [disabled]="currentPage() === 1"
+                >
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+
+                @for (page of getPageNumbers(); track page) {
+                    @if (page === -1) {
+                        <span class="page-dots">...</span>
+                    } @else {
+                        <button
+                            class="page-btn"
+                            [class.active]="page === currentPage()"
+                            (click)="goToPage(page)"
+                        >
+                            {{ page }}
+                        </button>
+                    }
+                }
+
+                <button
+                    class="page-btn"
+                    (click)="nextPage()"
+                    [disabled]="currentPage() === totalPages()"
+                >
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- User Details Modal -->
+@if (showUserModal() && selectedUser()) {
+    <div class="modal-overlay" (click)="closeModal()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <h2><i class="bi bi-person-circle"></i> User Details</h2>
+                <button class="close-btn" (click)="closeModal()">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div class="user-detail-card">
+                    <div class="detail-avatar">
+                        {{ selectedUser()!.name.charAt(0).toUpperCase() }}
+                    </div>
+                    <h3>{{ selectedUser()!.name }}</h3>
+                    <span class="badge badge-role">{{ selectedUser()!.role }}</span>
+                </div>
+
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <label><i class="bi bi-envelope"></i> Email</label>
+                        <span>{{ selectedUser()!.email }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <label><i class="bi bi-phone"></i> Mobile</label>
+                        <span>{{ selectedUser()!.mobile }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <label><i class="bi bi-shield-check"></i> Status</label>
+                        @if (selectedUser()!.is_active) {
+                            <span class="badge badge-success">Active</span>
+                        } @else {
+                            <span class="badge badge-danger">Inactive</span>
+                        }
+                    </div>
+                    <div class="detail-item">
+                        <label><i class="bi bi-patch-check"></i> Verified</label>
+                        @if (selectedUser()!.is_verified) {
+                            <span class="badge badge-success">Yes</span>
+                        } @else {
+                            <span class="badge badge-warning">No</span>
+                        }
+                    </div>
+                    <div class="detail-item">
+                        <label><i class="bi bi-calendar-plus"></i> Joined</label>
+                        <span>{{ selectedUser()!.created_at | date:'medium' }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <label><i class="bi bi-calendar-check"></i> Last Updated</label>
+                        <span>{{ selectedUser()!.updated_at | date:'medium' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                @if (selectedUser()!.is_active) {
+                    <button
+                        class="btn btn-warning"
+                        (click)="deactivateUser(selectedUser()!.id)"
+                        [disabled]="actionLoading()"
+                    >
+                        <i class="bi bi-x-circle"></i>
+                        Deactivate User
+                    </button>
+                } @else {
+                    <button
+                        class="btn btn-success"
+                        (click)="activateUser(selectedUser()!.id)"
+                        [disabled]="actionLoading()"
+                    >
+                        <i class="bi bi-check-circle"></i>
+                        Activate User
+                    </button>
+                }
+                <button
+                    class="btn btn-danger"
+                    (click)="deleteUser(selectedUser()!.id)"
+                    [disabled]="actionLoading()"
+                >
+                    <i class="bi bi-trash"></i>
+                    Delete User
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Edit User Modal -->
+@if (showEditModal()) {
+    <div class="modal-overlay" (click)="closeEditModal()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <h2><i class="bi bi-pencil-square"></i> Edit User</h2>
+                <button class="close-btn" (click)="closeEditModal()">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <form [formGroup]="userEditForm" (ngSubmit)="updateUser()">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="edit-name">Name <span class="required">*</span></label>
+                        <input
+                            type="text"
+                            id="edit-name"
+                            formControlName="name"
+                            class="form-control"
+                            placeholder="Enter user name"
+                        />
+                        @if (userEditForm.get('name')?.invalid && userEditForm.get('name')?.touched) {
+                            <div class="error-message">
+                                @if (userEditForm.get('name')?.errors?.['required']) {
+                                    Name is required
+                                }
+                                @if (userEditForm.get('name')?.errors?.['minlength']) {
+                                    Name must be at least 2 characters
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edit-email">Email <span class="required">*</span></label>
+                        <input
+                            type="email"
+                            id="edit-email"
+                            formControlName="email"
+                            class="form-control"
+                            placeholder="Enter email address"
+                        />
+                        @if (userEditForm.get('email')?.invalid && userEditForm.get('email')?.touched) {
+                            <div class="error-message">
+                                @if (userEditForm.get('email')?.errors?.['required']) {
+                                    Email is required
+                                }
+                                @if (userEditForm.get('email')?.errors?.['email']) {
+                                    Please enter a valid email
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edit-mobile">Mobile <span class="required">*</span></label>
+                        <input
+                            type="text"
+                            id="edit-mobile"
+                            formControlName="mobile"
+                            class="form-control"
+                            placeholder="Enter 10-digit mobile number"
+                        />
+                        @if (userEditForm.get('mobile')?.invalid && userEditForm.get('mobile')?.touched) {
+                            <div class="error-message">
+                                @if (userEditForm.get('mobile')?.errors?.['required']) {
+                                    Mobile is required
+                                }
+                                @if (userEditForm.get('mobile')?.errors?.['pattern']) {
+                                    Please enter a valid 10-digit mobile number
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edit-role">Role <span class="required">*</span></label>
+                        <select
+                            id="edit-role"
+                            formControlName="role"
+                            class="form-control"
+                        >
+                            <option value="">Select Role</option>
+                            <option value="Buyer">Buyer</option>
+                            <option value="MasterAdmin">Master Admin</option>
+                        </select>
+                        @if (userEditForm.get('role')?.invalid && userEditForm.get('role')?.touched) {
+                            <div class="error-message">Role is required</div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input
+                                type="checkbox"
+                                formControlName="is_active"
+                            />
+                            <span>Active</span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input
+                                type="checkbox"
+                                formControlName="is_verified"
+                            />
+                            <span>Verified</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        (click)="closeEditModal()"
+                        [disabled]="actionLoading()"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                        [disabled]="actionLoading() || userEditForm.invalid"
+                    >
+                        @if (actionLoading()) {
+                            <span class="spinner-border spinner-border-sm"></span>
+                            Updating...
+                        } @else {
+                            <i class="bi bi-check-circle"></i>
+                            Update User
+                        }
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

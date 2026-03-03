@@ -1,0 +1,414 @@
+<div class="categories-page">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="header-left">
+            <h1><i class="bi bi-grid-fill"></i> Category Management</h1>
+            <p>Manage categories and subcategories</p>
+        </div>
+        <div class="header-right">
+            <button class="btn btn-primary" (click)="openCreateCategoryModal()">
+                <i class="bi bi-plus-circle"></i>
+                Add Category
+            </button>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-card">
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input
+                type="text"
+                placeholder="Search categories..."
+                [value]="searchQuery()"
+                (input)="onSearch($event)"
+            />
+        </div>
+
+        <div class="filter-group">
+            <select (change)="onFilterStatus($event)" [value]="filterStatus()">
+                <option value="">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Categories Grid -->
+    <div class="content-grid">
+        <!-- Categories List -->
+        <div class="categories-section">
+            <div class="section-header">
+                <h2>Categories ({{ totalCategories() }})</h2>
+            </div>
+
+            @if (isLoading()) {
+                <div class="loading-state">
+                    <div class="spinner-border"></div>
+                    <p>Loading categories...</p>
+                </div>
+            } @else if (categories().length === 0) {
+                <div class="empty-state">
+                    <i class="bi bi-inbox"></i>
+                    <h3>No categories found</h3>
+                    <p>Create your first category to get started</p>
+                    <button class="btn btn-primary" (click)="openCreateCategoryModal()">
+                        <i class="bi bi-plus-circle"></i>
+                        Add Category
+                    </button>
+                </div>
+            } @else {
+                <div class="categories-list">
+                    @for (category of categories(); track category.id) {
+                        <div 
+                            class="category-card"
+                            [class.selected]="selectedCategory()?.id === category.id"
+                            (click)="viewSubcategories(category)"
+                        >
+                            <div class="category-icon">
+                                @if (category.icon) {
+                                    <i [class]="'bi ' + category.icon"></i>
+                                } @else {
+                                    <i class="bi bi-folder"></i>
+                                }
+                            </div>
+                            <div class="category-info">
+                                <h3>{{ category.name }}</h3>
+                                <p>{{ category.description || 'No description' }}</p>
+                                <div class="category-meta">
+                                    @if (category.is_active) {
+                                        <span class="badge badge-success">Active</span>
+                                    } @else {
+                                        <span class="badge badge-danger">Inactive</span>
+                                    }
+                                    <span class="meta-text">Order: {{ category.display_order }}</span>
+                                </div>
+                            </div>
+                            <div class="category-actions" (click)="$event.stopPropagation()">
+                                <button 
+                                    class="btn-icon btn-primary"
+                                    (click)="openEditCategoryModal(category)"
+                                    title="Edit"
+                                >
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button 
+                                    class="btn-icon btn-danger"
+                                    (click)="deleteCategory(category.id)"
+                                    title="Delete"
+                                >
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination">
+                    <button
+                        class="page-btn"
+                        (click)="previousPage()"
+                        [disabled]="currentPage() === 1"
+                    >
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+
+                    @for (page of getPageNumbers(); track page) {
+                        @if (page === -1) {
+                            <span class="page-dots">...</span>
+                        } @else {
+                            <button
+                                class="page-btn"
+                                [class.active]="page === currentPage()"
+                                (click)="goToPage(page)"
+                            >
+                                {{ page }}
+                            </button>
+                        }
+                    }
+
+                    <button
+                        class="page-btn"
+                        (click)="nextPage()"
+                        [disabled]="currentPage() === totalPages()"
+                    >
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+            }
+        </div>
+
+        <!-- Subcategories List -->
+        <div class="subcategories-section">
+            <div class="section-header">
+                <h2>
+                    @if (selectedCategory()) {
+                        Subcategories of "{{ selectedCategory()!.name }}"
+                    } @else {
+                        Subcategories
+                    }
+                </h2>
+                @if (selectedCategory()) {
+                    <button class="btn btn-sm btn-primary" (click)="openCreateSubcategoryModal()">
+                        <i class="bi bi-plus-circle"></i>
+                        Add Subcategory
+                    </button>
+                }
+            </div>
+
+            @if (!selectedCategory()) {
+                <div class="empty-state">
+                    <i class="bi bi-arrow-left-circle"></i>
+                    <h3>Select a category</h3>
+                    <p>Click on a category to view its subcategories</p>
+                </div>
+            } @else if (subcategories().length === 0) {
+                <div class="empty-state">
+                    <i class="bi bi-inbox"></i>
+                    <h3>No subcategories</h3>
+                    <p>Add subcategories to organize this category</p>
+                    <button class="btn btn-primary" (click)="openCreateSubcategoryModal()">
+                        <i class="bi bi-plus-circle"></i>
+                        Add Subcategory
+                    </button>
+                </div>
+            } @else {
+                <div class="subcategories-list">
+                    @for (subcategory of subcategories(); track subcategory.id) {
+                        <div class="subcategory-card">
+                            <div class="subcategory-icon">
+                                @if (subcategory.icon) {
+                                    <i [class]="'bi ' + subcategory.icon"></i>
+                                } @else {
+                                    <i class="bi bi-file-earmark"></i>
+                                }
+                            </div>
+                            <div class="subcategory-info">
+                                <h4>{{ subcategory.name }}</h4>
+                                <p>{{ subcategory.description || 'No description' }}</p>
+                                @if (subcategory.is_active) {
+                                    <span class="badge badge-success">Active</span>
+                                } @else {
+                                    <span class="badge badge-danger">Inactive</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Category Modal -->
+@if (showCategoryModal()) {
+    <div class="modal-overlay" (click)="closeCategoryModal()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <h2>
+                    <i class="bi bi-folder-plus"></i>
+                    {{ isEditMode() ? 'Edit Category' : 'Add New Category' }}
+                </h2>
+                <button class="close-btn" (click)="closeCategoryModal()">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="cat-name">Category Name *</label>
+                        <input
+                            type="text"
+                            id="cat-name"
+                            formControlName="name"
+                            class="form-control"
+                            placeholder="e.g., Electronics"
+                            (input)="generateSlug($event, categoryForm)"
+                        />
+                        @if (categoryForm.get('name')?.invalid && categoryForm.get('name')?.touched) {
+                            <div class="error-message">Category name is required (min 2 characters)</div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cat-slug">Slug *</label>
+                        <input
+                            type="text"
+                            id="cat-slug"
+                            formControlName="slug"
+                            class="form-control"
+                            placeholder="e.g., electronics"
+                        />
+                        @if (categoryForm.get('slug')?.invalid && categoryForm.get('slug')?.touched) {
+                            <div class="error-message">Slug is required (min 2 characters)</div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cat-description">Description</label>
+                        <textarea
+                            id="cat-description"
+                            formControlName="description"
+                            class="form-control"
+                            rows="3"
+                            placeholder="Brief description of the category"
+                        ></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="cat-icon">Icon (Bootstrap Icon class)</label>
+                            <input
+                                type="text"
+                                id="cat-icon"
+                                formControlName="icon"
+                                class="form-control"
+                                placeholder="e.g., bi-laptop"
+                            />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="cat-order">Display Order</label>
+                            <input
+                                type="number"
+                                id="cat-order"
+                                formControlName="display_order"
+                                class="form-control"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" formControlName="is_active" />
+                            <span>Active</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" (click)="closeCategoryModal()">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary" [disabled]="actionLoading()">
+                        @if (actionLoading()) {
+                            <span class="spinner-border spinner-border-sm"></span>
+                            Saving...
+                        } @else {
+                            <i class="bi bi-check-circle"></i>
+                            {{ isEditMode() ? 'Update' : 'Create' }}
+                        }
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<!-- Subcategory Modal -->
+@if (showSubcategoryModal()) {
+    <div class="modal-overlay" (click)="closeSubcategoryModal()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <h2>
+                    <i class="bi bi-file-earmark-plus"></i>
+                    Add New Subcategory
+                </h2>
+                <button class="close-btn" (click)="closeSubcategoryModal()">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <form [formGroup]="subcategoryForm" (ngSubmit)="saveSubcategory()">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="sub-name">Subcategory Name *</label>
+                        <input
+                            type="text"
+                            id="sub-name"
+                            formControlName="name"
+                            class="form-control"
+                            placeholder="e.g., Laptops"
+                            (input)="generateSlug($event, subcategoryForm)"
+                        />
+                        @if (subcategoryForm.get('name')?.invalid && subcategoryForm.get('name')?.touched) {
+                            <div class="error-message">Subcategory name is required (min 2 characters)</div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sub-slug">Slug *</label>
+                        <input
+                            type="text"
+                            id="sub-slug"
+                            formControlName="slug"
+                            class="form-control"
+                            placeholder="e.g., laptops"
+                        />
+                        @if (subcategoryForm.get('slug')?.invalid && subcategoryForm.get('slug')?.touched) {
+                            <div class="error-message">Slug is required (min 2 characters)</div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sub-description">Description</label>
+                        <textarea
+                            id="sub-description"
+                            formControlName="description"
+                            class="form-control"
+                            rows="3"
+                            placeholder="Brief description of the subcategory"
+                        ></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="sub-icon">Icon (Bootstrap Icon class)</label>
+                            <input
+                                type="text"
+                                id="sub-icon"
+                                formControlName="icon"
+                                class="form-control"
+                                placeholder="e.g., bi-laptop"
+                            />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="sub-order">Display Order</label>
+                            <input
+                                type="number"
+                                id="sub-order"
+                                formControlName="display_order"
+                                class="form-control"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" formControlName="is_active" />
+                            <span>Active</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" (click)="closeSubcategoryModal()">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary" [disabled]="actionLoading()">
+                        @if (actionLoading()) {
+                            <span class="spinner-border spinner-border-sm"></span>
+                            Saving...
+                        } @else {
+                            <i class="bi bi-check-circle"></i>
+                            Create
+                        }
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

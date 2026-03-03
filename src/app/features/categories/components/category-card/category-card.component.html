@@ -1,0 +1,25 @@
+<div class="category-card" (click)="onCardClick()">
+  <div class="category-image">
+    @if (category.image_url) {
+      <img 
+        [src]="category.image_url" 
+        [alt]="category.name" 
+        loading="lazy"
+        (error)="onImageError($event)">
+    } @else if (category.icon) {
+      <div class="category-icon-placeholder">
+        <i class="bi {{ category.icon }}"></i>
+      </div>
+    } @else {
+      <div class="category-icon-placeholder">
+        <i class="bi bi-grid"></i>
+      </div>
+    }
+    <div class="category-overlay">
+      <i class="bi bi-arrow-right-circle"></i>
+    </div>
+  </div>
+  <div class="category-info">
+    <h5 class="category-name">{{ category.name }}</h5>
+  </div>
+</div>

@@ -1,0 +1,138 @@
+<div class="dashboard-page">
+    @if (isLoading()) {
+        <div class="loading-container">
+            <div class="spinner-border text-primary"></div>
+            <p>Loading dashboard...</p>
+        </div>
+    } @else if (stats()) {
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <!-- Users Stats -->
+            <div class="stat-card stat-primary">
+                <div class="stat-icon">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ stats()!.users.total }}</h3>
+                    <p>Total Users</p>
+                    <div class="stat-details">
+                        <span class="badge badge-success">{{ stats()!.users.active }} Active</span>
+                        <span class="badge badge-secondary">{{ stats()!.users.inactive }} Inactive</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Categories Stats -->
+            <div class="stat-card stat-warning">
+                <div class="stat-icon">
+                    <i class="bi bi-grid-fill"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ stats()!.categories.total }}</h3>
+                    <p>Categories</p>
+                    <div class="stat-details">
+                        <span class="badge badge-info">{{ stats()!.categories.subcategories }} Subcategories</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Logins Stats -->
+            <div class="stat-card stat-success">
+                <div class="stat-icon">
+                    <i class="bi bi-box-arrow-in-right"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ stats()!.logins_last_30_days.total }}</h3>
+                    <p>Logins (30 days)</p>
+                    <div class="stat-details">
+                        <span class="badge badge-success">{{ stats()!.logins_last_30_days.successful }} Success</span>
+                        <span class="badge badge-danger">{{ stats()!.logins_last_30_days.failed }} Failed</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Signups Stats -->
+            <div class="stat-card stat-info">
+                <div class="stat-icon">
+                    <i class="bi bi-person-plus-fill"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ stats()!.signups_last_30_days.total }}</h3>
+                    <p>Signups (30 days)</p>
+                    <div class="stat-details">
+                        <span class="badge badge-success">{{ stats()!.signups_last_30_days.verified }} Verified</span>
+                        <span class="badge badge-warning">{{ stats()!.signups_last_30_days.pending }} Pending</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <h2><i class="bi bi-lightning-fill"></i> Quick Actions</h2>
+            <div class="actions-grid">
+                <a routerLink="/admin/users" class="action-card">
+                    <i class="bi bi-people"></i>
+                    <h3>Manage Users</h3>
+                    <p>View, activate, or deactivate users</p>
+                </a>
+                <a routerLink="/admin/categories" class="action-card">
+                    <i class="bi bi-grid"></i>
+                    <h3>Manage Categories</h3>
+                    <p>Create and organize categories</p>
+                </a>
+                <a routerLink="/admin/reports" class="action-card">
+                    <i class="bi bi-file-earmark-text"></i>
+                    <h3>View Reports</h3>
+                    <p>Login history and audit logs</p>
+                </a>
+                <a routerLink="/admin/settings" class="action-card">
+                    <i class="bi bi-gear"></i>
+                    <h3>Settings</h3>
+                    <p>Configure system settings</p>
+                </a>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        @if (stats()!.recent_activity && stats()!.recent_activity.length > 0) {
+            <div class="recent-activity">
+                <h2><i class="bi bi-clock-history"></i> Recent Activity</h2>
+                <div class="activity-list">
+                    @for (activity of stats()!.recent_activity; track activity.id) {
+                        <div class="activity-item">
+                            <div class="activity-icon" [class]="'activity-' + activity.action.toLowerCase()">
+                                @switch (activity.action) {
+                                    @case ('CREATE') {
+                                        <i class="bi bi-plus-circle"></i>
+                                    }
+                                    @case ('UPDATE') {
+                                        <i class="bi bi-pencil"></i>
+                                    }
+                                    @case ('DELETE') {
+                                        <i class="bi bi-trash"></i>
+                                    }
+                                    @case ('ACTIVATE') {
+                                        <i class="bi bi-check-circle"></i>
+                                    }
+                                    @case ('DEACTIVATE') {
+                                        <i class="bi bi-x-circle"></i>
+                                    }
+                                    @default {
+                                        <i class="bi bi-circle"></i>
+                                    }
+                                }
+                            </div>
+                            <div class="activity-content">
+                                <p class="activity-action">
+                                    <strong>{{ activity.action }}</strong> on {{ activity.entity_type }}
+                                </p>
+                                <p class="activity-time">{{ activity.created_at | date:'short' }}</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>
